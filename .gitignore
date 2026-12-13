@@ -1,0 +1,7 @@
+/PLAN.md
+/.scratch/
+/target/
+/dist/
+.venv/
+__pycache__/
+*.pyc

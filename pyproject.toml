@@ -1,0 +1,26 @@
+[build-system]
+requires = ["maturin>=1.16,<2"]
+build-backend = "maturin"
+
+[project]
+name = "caliper-lint"
+dynamic = ["version"]
+description = "Check Python code structure and flag branching in tests"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+keywords = ["lint", "python", "complexity", "pydantic", "pytest"]
+classifiers = [
+    "Programming Language :: Rust",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Quality Assurance",
+]
+
+[tool.maturin]
+bindings = "bin"
+exclude = ["PLAN.md", ".scratch/**"]
+
+# Cargo's local package ID contains the absolute checkout path.
+[tool.maturin.sbom]
+rust = false
