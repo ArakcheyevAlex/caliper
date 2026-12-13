@@ -27,13 +27,24 @@ caliper check
 uvx --from caliper-lint caliper check
 ```
 
-The wheel build targets macOS arm64 and manylinux x86_64. Installation from a matching
-wheel requires Python 3.10+ and no Rust toolchain. The parser targets Python 3.14 syntax
-regardless of the installer version.
+## Platform targets
+
+| System | Architecture | Wheel target |
+| --- | --- | --- |
+| macOS 11 or later | Apple Silicon | `macosx_11_0_arm64` |
+| Debian and Ubuntu | Intel or AMD 64-bit | `manylinux_2_28_x86_64` |
+| Debian and Ubuntu | ARM64 | `manylinux_2_28_aarch64` |
+
+Use Python 3.10+ and a recent pip or uv. A matching wheel installs the native
+command without a Rust toolchain. On Linux the wheels require glibc 2.28 or
+newer. Debian and Ubuntu share a wheel for each architecture. Alpine Linux
+(musl), Intel Macs and Windows have no wheel in this release.
+
+The parser targets Python 3.14 syntax regardless of the installer version.
 
 ## Try all six rules
 
-From the repository root, enter the [order checkout example](examples/README.md).
+From the repository root, enter the [order checkout example](https://github.com/ArakcheyevAlex/caliper/tree/main/examples).
 Caliper reads thresholds from the working directory. The example uses lower limits
 so that four short files demonstrate all six rules. No Python dependencies are needed.
 
@@ -129,8 +140,9 @@ tasks:
 Syntax errors are listed separately and do not by themselves fail strict mode.
 Colors are limited to terminals. Set `NO_COLOR` or pass `--no-color` to disable them.
 
-See [development instructions](CONTRIBUTING.md) and the [changelog](CHANGELOG.md).
+See [development instructions](https://github.com/ArakcheyevAlex/caliper/blob/main/CONTRIBUTING.md)
+and the [changelog](https://github.com/ArakcheyevAlex/caliper/blob/main/CHANGELOG.md).
 
 ## License
 
-Caliper is distributed under the [MIT License](LICENSE).
+Caliper is distributed under the [MIT License](https://github.com/ArakcheyevAlex/caliper/blob/main/LICENSE).

@@ -5,6 +5,7 @@ edition = "2024"
 rust-version = "1.98"
 description = "Check Python code structure and flag branching in tests"
 license = "MIT"
+repository = "https://github.com/ArakcheyevAlex/caliper"
 include = ["src/**", "tests/**", "Cargo.*", "README.md", "pyproject.toml", "CHANGELOG.md", "LICENSE"]
 
 [[bin]]

@@ -24,8 +24,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             target: x86_64
+            manylinux: "2_28"
+          - os: ubuntu-24.04-arm
+            target: aarch64
             manylinux: "2_28"
           - os: macos-15
             target: aarch64
@@ -42,27 +45,42 @@ jobs:
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.manylinux }}
           args: --release --locked --out dist
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "11.0"
       - name: Validate metadata and README
         run: |
           python -m pip install twine
           python -m twine check --strict dist/*.whl
-      - name: Install and run outside the checkout
-        run: |
-          python -m venv "$RUNNER_TEMP/venv"
-          source "$RUNNER_TEMP/venv/bin/activate"
-          python -m pip install --no-index --only-binary=:all: dist/*.whl
-          cp -R examples "$RUNNER_TEMP/"
-          sed -n '/^```text$/,/^```$/p' README.md | sed '1d;$d' > "$RUNNER_TEMP/expected"
-          cd "$RUNNER_TEMP/examples"
-          caliper --version
-          caliper check --no-color > ../actual
-          diff -u ../expected ../actual
-          status=0
-          caliper check --strict --no-color > ../strict || status=$?
-          test "$status" -eq 1
-          diff -u ../expected ../strict
+      - name: Install on macOS and reproduce the README
+        if: runner.os == 'macOS'
+        run: bash .github/scripts/check-wheel.sh
       - uses: actions/upload-artifact@v4
         with:
           name: wheel-${{ matrix.os }}
           path: dist/*.whl
           if-no-files-found: error
+
+  linux-install:
+    needs: wheels
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+        image: ["debian:12-slim", "debian:13-slim", "ubuntu:22.04", "ubuntu:24.04", "ubuntu:26.04"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: wheel-${{ matrix.os }}
+          path: dist
+      - name: Install the built wheel and reproduce the README
+        run: |
+          docker run --rm -v "$PWD:/project:ro" -w /project "${{ matrix.image }}" bash -ec '
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get update -qq
+            apt-get install -y --no-install-recommends python3-venv
+            bash .github/scripts/check-wheel.sh
+          '

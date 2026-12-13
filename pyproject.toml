@@ -6,16 +6,26 @@ build-backend = "maturin"
 name = "caliper-lint"
 dynamic = ["version"]
 description = "Check Python code structure and flag branching in tests"
+authors = [{ name = "Alex Arakcheyev" }]
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
 keywords = ["lint", "python", "complexity", "pydantic", "pytest"]
 classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: MacOS :: MacOS X",
+    "Operating System :: POSIX :: Linux",
     "Programming Language :: Rust",
     "Programming Language :: Python :: 3",
     "Topic :: Software Development :: Quality Assurance",
 ]
+
+[project.urls]
+Source = "https://github.com/ArakcheyevAlex/caliper"
+Issues = "https://github.com/ArakcheyevAlex/caliper/issues"
+Changelog = "https://github.com/ArakcheyevAlex/caliper/blob/main/CHANGELOG.md"
 
 [tool.maturin]
 bindings = "bin"
