@@ -58,7 +58,7 @@ CAL001 Python files per directory (limit 2, found 1)
   3  app
 CAL002 Lines per file (limit 11, found 1)
   13  app/schemas.py
-CAL003 Lines per function (limit 6, found 1)
+CAL003 Lines per function (limit 7, found 1)
   8  app/services.py:4  total_cents
 CAL004 Dataclass fields (limit 2, found 1)
   3  app/models.py:5  OrderLine

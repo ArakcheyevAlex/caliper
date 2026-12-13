@@ -1,6 +1,6 @@
 [tool.caliper-lint]
 max-package-files = 2
 max-file-lines = 11
-max-function-lines = 6
+max-function-lines = 7
 max-dataclass-fields = 2
 max-pydantic-fields = 3
