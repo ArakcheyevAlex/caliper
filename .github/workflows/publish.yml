@@ -1,0 +1,80 @@
+name: Publish to PyPI
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pypi-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      run: ${{ steps.ci.outputs.run }}
+      digest: ${{ steps.verify.outputs.digest }}
+    steps:
+      - name: Find a successful main CI run for this exact release commit
+        id: ci
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ ! "$GITHUB_REF" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Select a release tag such as v0.1.0"
+            exit 1
+          fi
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --json isDraft,isPrerelease | jq -e '(.isDraft or .isPrerelease) | not'
+          run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml \
+            --branch main --event push --commit "$GITHUB_SHA" --status success \
+            --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          [[ "$run" =~ ^[0-9]+$ ]] || { echo "::error::No successful CI run for $GITHUB_SHA"; exit 1; }
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "[CI run $run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.ci.outputs.run }}
+          pattern: wheel-*
+          merge-multiple: true
+          path: dist
+      - name: Check release version and wheel targets
+        id: verify
+        working-directory: dist
+        run: |
+          prefix="caliper_lint-${GITHUB_REF_NAME#v}-py3-none"
+          diff -u <(printf '%s\n' "$prefix"-{macosx_11_0_arm64,manylinux_2_28_aarch64,manylinux_2_28_x86_64}.whl) \
+            <(find . -mindepth 1 -printf '%P\n' | LC_ALL=C sort)
+          sha256sum *.whl | tee ../SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+          echo "digest=$(sha256sum ../SHA256SUMS | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: prepare
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/caliper-lint/
+    permissions:
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.prepare.outputs.run }}
+          pattern: wheel-*
+          merge-multiple: true
+          path: dist
+      - name: Confirm the approved files are unchanged
+        working-directory: dist
+        env:
+          EXPECTED: ${{ needs.prepare.outputs.digest }}
+        run: |
+          test "$(find . -mindepth 1 | wc -l)" -eq 3
+          test "$(sha256sum *.whl | sha256sum | cut -d' ' -f1)" = "$EXPECTED"
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1

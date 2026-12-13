@@ -8,23 +8,24 @@ Caliper reads source files without importing your project. It needs no applicati
 Install the **caliper-lint** distribution. Its command is `caliper`. Another distribution
 named `caliper` uses the same command, so use a separate environment if both are needed.
 
-For a local wheel before publication:
-
-```sh
-python -m pip install dist/caliper_lint-*.whl
-caliper --version
-```
-
-After publication, choose one of these installation methods:
+Add Caliper to a project with uv. By default it checks `app/` and `tests/`.
 
 ```sh
 uv add --dev caliper-lint
 uv run caliper check
+```
 
+For a one-off check, pass the paths you want to scan.
+
+```sh
+uvx --from caliper-lint caliper check src tests
+```
+
+Or install with pip in an active virtual environment.
+
+```sh
 python -m pip install caliper-lint
 caliper check
-
-uvx --from caliper-lint caliper check
 ```
 
 ## Platform targets

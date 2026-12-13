@@ -30,35 +30,37 @@ for arch in x86_64 aarch64; do
 done
 ```
 
-## First release checklist
+## Publishing a release
 
-CI builds and checks artifacts. It has no package upload step.
+The CI workflow builds and checks the wheels. Publishing is a separate manual
+workflow. It uses [PyPI Trusted Publishing](https://docs.pypi.org/trusted-publishers/using-a-publisher/)
+with repository `ArakcheyevAlex/caliper`, workflow `publish.yml` and environment
+`pypi`. The environment requires approval and allows version tags only.
 
-1. Review the project links, MIT attribution and version in Cargo.toml. Date the
-   changelog, update the README installation instructions for publication and
-   run CI on the final commit. Tag that commit `v0.1.0`.
-2. Require a green tag run. Collect exactly three wheels from that run in a
-   clean directory. Expect macOS arm64 and manylinux 2.28 x86_64 and aarch64.
-   Verify the tag matches the package version and record the SHA-256 hashes.
-   CI checks metadata and runs the README example in a fresh environment on
-   macOS, Debian 12/13 and Ubuntu 22.04/24.04/26.04, including strict mode.
-3. Before uploading, add a separate manually dispatched `publish.yml` workflow
-   for reviewed release tags. Bind each upload job to its own GitHub environment
-   (`testpypi` or `pypi`) and require approval for production. Give only the
-   upload jobs `id-token: write`. Download artifacts from the successful tag run
-   and verify their hashes. Never build or execute project code in an upload job.
-4. Configure [pending trusted publishers](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)
-   separately on TestPyPI and PyPI for `caliper-lint`, owner `ArakcheyevAlex`,
-   repository `caliper`, workflow `publish.yml` and the matching environment.
-5. Upload to TestPyPI first. Inspect the rendered README, license and links.
-   Install from TestPyPI alone on each architecture and reproduce the example
-   outside the checkout. Use a fresh environment for each installation.
+1. Update the version in Cargo.toml, refresh Cargo.lock and date the changelog.
+   Review the README and package metadata. Push the final commit to main.
+2. Wait for a successful push run of CI on that commit. Check the three wheel
+   artifacts and the installation jobs on macOS, Debian and Ubuntu.
+3. Publish a GitHub Release with a tag matching the version, such as `v0.1.0`,
+   targeting the exact commit from step 2. Publishing the release does not
+   upload anything to PyPI.
+4. Start the publication workflow for that tag:
 
    ```sh
-   python -m pip install --only-binary=:all: --index-url https://test.pypi.org/simple/ caliper-lint==0.1.0
-   caliper --version
+   gh workflow run publish.yml --ref v0.1.0
    ```
 
-6. Approve the same three files for PyPI. Verify a fresh install from PyPI,
-   compare the published hashes and publish the GitHub release notes. If a
-   published file needs correction, prepare a new version.
+5. Inspect the linked CI run and wheel hashes in the workflow summary. Approve
+   the `pypi` deployment in GitHub Actions. Only this job can request a PyPI
+   identity token. It downloads the same files and checks their hashes again.
+6. Confirm the three files, SHA-256 hashes, README and links on PyPI. Use a
+   fresh environment to verify installation and run the example:
+
+   ```sh
+   python -m pip install --only-binary=:all: caliper-lint==0.1.0
+   caliper --version
+   (cd examples && caliper check --no-color)
+   ```
+
+For later releases, substitute the new version in the commands. If a published
+file needs correction, prepare a new version.
